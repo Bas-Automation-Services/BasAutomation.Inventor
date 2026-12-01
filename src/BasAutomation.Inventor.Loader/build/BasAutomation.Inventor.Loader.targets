@@ -1,0 +1,17 @@
+<Project>
+	<!--
+		Auto-imported by any project that references the BasAutomation.Inventor.Loader
+		package. Intentionally minimal: the role-specific logic lives in Shim.targets and
+		Implementation.targets, which the consuming csproj imports explicitly via
+		$(PkgBasAutomation_Inventor_Loader)\build\<file>.targets (GeneratePathProperty="true").
+
+		This file only records that the package's build assets are present, so a consuming
+		csproj can guard its explicit import:
+
+		    <Import Project="$(PkgBasAutomation_Inventor_Loader)\build\Shim.targets"
+		            Condition="'$(BasAutomationInventorLoaderBuildAssets)' == 'true'" />
+	-->
+	<PropertyGroup>
+		<BasAutomationInventorLoaderBuildAssets>true</BasAutomationInventorLoaderBuildAssets>
+	</PropertyGroup>
+</Project>

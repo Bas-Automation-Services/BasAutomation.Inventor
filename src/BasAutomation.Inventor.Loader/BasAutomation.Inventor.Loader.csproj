@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<UseWPF>false</UseWPF>
+		<EnableComHosting>false</EnableComHosting>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<!-- Bind the PACKAGED Loader assembly to the LOWEST supported Inventor interop (2024 = v28).
+		     The Loader.dll embeds a reference to whatever Autodesk.Inventor.Interop version it compiled
+		     against; a consuming shim that references an OLDER interop would fail with CS1705. Building
+		     against the lowest version makes the package usable by every consumer (2024-2027, v28-v31).
+		     Addins that reference this project per-version override this via the global /p:InventorVersion. -->
+		<InventorVersion>2024</InventorVersion>
+		<Description>Lightweight default-ALC entry point for Inventor add-ins. Hosts a private AssemblyLoadContext per add-in so each add-in's dependencies stay isolated from Inventor and from other add-ins.</Description>
+
+		<!-- Packaging: this package delivers the Loader DLL plus the shim/implementation
+		     MSBuild logic (build/*.targets) so a submodule-less consumer (the dotnet-new
+		     template's customers) can build an ALC add-in against NuGet alone. -->
+		<IsPackable>true</IsPackable>
+		<PackageId>BasAutomation.Inventor.Loader</PackageId>
+		<Version>1.2.0</Version>
+		<Authors>Bas Automation Services</Authors>
+		<!-- The net8.0-windows assembly is forward-compatible with net10.0-windows (Inventor 2027)
+		     consumers, so a single lib serves Inventor 2024-2027. The Loader only touches
+		     ApplicationAddInServer/Site, which are stable across Inventor versions. -->
+		<SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+		<!-- The packed build/*.targets are MSBuild-version-neutral; suppress the "no lib for tfm"
+		     and "build folder" pack warnings that don't apply to a build-logic package. -->
+		<NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="BasAutomation.Inventor.Core.Tests" />
+	</ItemGroup>
+
+	<!-- Import shared Inventor references (Autodesk.Inventor.Interop, stdole) for the Loader's
+	     own compile. Consumers get their interop from the packed build/Shim.targets instead. -->
+	<Import Project="..\..\Build\Inventor.targets" />
+
+	<!-- Ship the decoupled shim/implementation targets in the package. Auto-imported
+	     BasAutomation.Inventor.Loader.targets carries shared defaults; Shim.targets and
+	     Implementation.targets are imported explicitly by the consuming csprojs via
+	     $(PkgBasAutomation_Inventor_Loader)\build\. Packed to both build/ (PackageReference)
+	     and buildTransitive/ (flows through a project reference). -->
+	<ItemGroup>
+		<None Include="build\BasAutomation.Inventor.Loader.targets" Pack="true" PackagePath="build;buildTransitive" />
+		<None Include="build\Shim.targets" Pack="true" PackagePath="build;buildTransitive" />
+		<None Include="build\Implementation.targets" Pack="true" PackagePath="build;buildTransitive" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project>
+	<!-- Public mirror: package versions for the public libraries. Keep in step with
+	     Build/Packages.Shared.props in the private repo (that file is the source). -->
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+	<ItemGroup>
+		<!-- Stay on 8.x: System.* resolves from Inventor's own .NET 8 runtime on Inventor 2024-2026. -->
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+		<PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />
+		<PackageVersion Include="Serilog" Version="4.2.0" />
+		<PackageVersion Include="Serilog.Extensions.Logging" Version="8.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="6.0.0" />
+		<PackageVersion Include="Serilog.Sinks.Trace" Version="4.0.0" />
+		<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+		<PackageVersion Include="MahApps.Metro.IconPacks.Modern" Version="5.0.0" />
+		<PackageVersion Include="morelinq" Version="3.4.2" />
+		<PackageVersion Include="System.Drawing.Common" Version="8.0.0" />
+		<!-- Security pin (transitive, via MahApps.Metro.IconPacks.Core): CVE-2024-43485. -->
+		<PackageVersion Include="System.Text.Json" Version="8.0.6" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+<Project>
+	<PropertyGroup>
+		<BasPublicBuild>true</BasPublicBuild>
+
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+		<IsPackable>true</IsPackable>
+		<Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
+		<Authors>Bas Automation Services</Authors>
+		<Copyright>Copyright (c) 2026 Bas Automation Services</Copyright>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageProjectUrl>https://github.com/Bas-Automation-Services/BasAutomation</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/Bas-Automation-Services/BasAutomation</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+
+		<!-- One output tree per Inventor version: these projects are net8.0 for every
+		     version, so builds for different versions would otherwise share obj\ and bin\. -->
+		<BaseIntermediateOutputPath>obj\$(InventorVersion)\</BaseIntermediateOutputPath>
+		<BaseOutputPath>bin\$(InventorVersion)\</BaseOutputPath>
+		<DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+	</PropertyGroup>
+</Project>

@@ -1,0 +1,63 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<UseWpf>true</UseWpf>
+		<IsPackable>true</IsPackable>
+		<PackageId>BasAutomation.Inventor.Core</PackageId>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<Version>1.1.6</Version>
+		<Authors>Bas Automation Services</Authors>
+		<Description>Bas Automation Inventor Library</Description>
+		<!-- Fixed typo: was "SuppressDependenciesWhenwhPacking" -->
+		<!-- Private package bundles the BasAutomation.* DLLs; the public one declares them as
+		     package dependencies instead (BasPublicBuild, see below). -->
+	</PropertyGroup>
+
+	<!-- This target ensures project references are included as DLLs, not dependencies -->
+	<Target Name="CopyProjectReferencesToPackage" DependsOnTargets="BuildOnlySettings;ResolveReferences">
+		<ItemGroup>
+			<!-- Include all project reference DLLs -->
+			<BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+			<!-- Also include their PDB files for debugging -->
+			<BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference')->Replace('.dll', '.pdb'))" />
+			<!-- Include XML documentation files for IntelliSense -->
+			<BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference')->Replace('.dll', '.xml'))" />
+		</ItemGroup>
+	</Target>
+
+	<ItemGroup>
+		<!-- Public package: only the interop references, from the installed Inventor. -->
+		<None Include="Public\BasAutomation.Inventor.Core.targets" Pack="true" PackagePath="build" Condition="'$(BasPublicBuild)' == 'true'" />
+		<None Include="Public\BasAutomation.Inventor.Core.targets" Pack="true" PackagePath="buildTransitive" Condition="'$(BasPublicBuild)' == 'true'" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="System.Drawing.Common" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Mark project references so they don't become package dependencies, but still flow transitively during development -->
+		<!-- Public build: plain references, so the solution builds Core and Logging once (a forced
+		     TargetFramework builds them a second time into the same obj folder, racing in parallel). -->
+		<ProjectReference Include="..\..\Core\src\BasAutomation.Core\BasAutomation.Core.csproj" Condition="'$(BasPublicBuild)' == 'true'" />
+		<ProjectReference Include="..\..\Core\src\BasAutomation.Logging\BasAutomation.Logging.csproj" Condition="'$(BasPublicBuild)' == 'true'" />
+		<ProjectReference Include="..\..\Core\src\BasAutomation.UI\BasAutomation.UI.csproj" Project="{4CC1517C-ECA4-4442-87FA-8FAFA9197899}" SkipGetTargetFrameworkProperties="true" />
+	</ItemGroup>
+
+	<!-- Public build (-p:BasPublicBuild=true, set by the public mirror): no licensing, update
+	     check, support report, Syncfusion, add-in module host or property
+	     definitions. The commercial code lives in Commercial\ and
+	     *.Commercial.cs; the partial hooks it implements simply drop away without it. -->
+	<ItemGroup Condition="'$(BasPublicBuild)' == 'true'">
+		<Compile Remove="Commercial\**;**\*.Commercial.cs" />
+		<Page Remove="Commercial\**" />
+	</ItemGroup>
+
+	<!-- Import shared Inventor references from local references folder -->
+	<Import Project="..\..\Build\Inventor.targets" />
+
+	<ItemGroup>
+		<EmbeddedResource Include="Assets\settings.ico" />
+	</ItemGroup>
+
+</Project>

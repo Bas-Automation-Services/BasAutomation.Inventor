@@ -1,0 +1,126 @@
+<Project>
+	<!--
+		Package-delivered build logic for an Inventor add-in's COM-registered *shim* project.
+		Decoupled twin of Inventor/Build/Shim.targets: it depends on nothing in the Inventor
+		submodule ($(InventorRoot), Common.props, Inventor.targets, references/, the Loader
+		project) so it works for a submodule-less consumer that only has this NuGet package
+		and a locally installed Inventor.
+
+		The consuming shim csproj imports this explicitly and declares:
+			- $(ShimClsidGuid)        - COM CLSID, matches [Guid] on the shim Plugin class
+			- $(ShimClsidTypeName)    - FQN of the shim Plugin class (e.g. MyAddin.Plugin)
+			- $(InventorVersion)      - which Inventor to target (Directory.Build.props default)
+			- $(AddinBaseName)        - .addin file prefix (e.g. Autodesk.MyAddin), from Directory.Build.props
+			- ProjectReference to <Addin>.Implementation (Private=false, ReferenceOutputAssembly=false)
+			- a PackageReference to BasAutomation.Inventor.Loader (supplies the Loader DLL + RibbonPluginShim)
+	-->
+
+	<PropertyGroup>
+		<AppendTargetFrameworkToOutputPath Condition="'$(AppendTargetFrameworkToOutputPath)' == ''">false</AppendTargetFrameworkToOutputPath>
+		<ApplicationManifest Condition="'$(ApplicationManifest)' == '' and Exists('$(MSBuildProjectDirectory)\app.manifest')">app.manifest</ApplicationManifest>
+		<EnableRegFreeCom Condition="'$(EnableRegFreeCom)' == ''">true</EnableRegFreeCom>
+		<EnableComHosting Condition="'$(EnableComHosting)' == ''">true</EnableComHosting>
+		<CopyLocalLockFileAssemblies Condition="'$(CopyLocalLockFileAssemblies)' == ''">true</CopyLocalLockFileAssemblies>
+		<!-- Shim never repacks: the Loader and the implementation keep their own identities. -->
+		<ILRepackEnabled>false</ILRepackEnabled>
+		<ILRepackDeleteEnabled>false</ILRepackDeleteEnabled>
+		<!-- Per-Inventor-version output: bin\<version>\<config>\. $(Configuration) keeps Debug and
+		     Release from clobbering one another in the same slot. -->
+		<OutputPath>bin\$(InventorVersion)\$(Configuration)\</OutputPath>
+	</PropertyGroup>
+
+	<!-- Interop the shim compiles against. Installed-Inventor HintPaths (the consumer has Inventor),
+	     mirroring BasAutomation.Inventor.Core.targets. Private=false: Inventor loads its own copy. -->
+	<Choose>
+		<When Condition="'$(InventorVersion)' == '2027'">
+			<ItemGroup>
+				<Reference Include="Autodesk.Inventor.Interop"><HintPath>C:\Program Files\Autodesk\Inventor 2027\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath><Private>false</Private></Reference>
+			</ItemGroup>
+		</When>
+		<When Condition="'$(InventorVersion)' == '2025'">
+			<ItemGroup>
+				<Reference Include="Autodesk.Inventor.Interop"><HintPath>C:\Program Files\Autodesk\Inventor 2025\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath><Private>false</Private></Reference>
+			</ItemGroup>
+		</When>
+		<When Condition="'$(InventorVersion)' == '2024'">
+			<ItemGroup>
+				<!-- Ship for 2024: no native .NET host provides the interop there; the
+				     comhost-bootstrapped runtime resolves only through deps.json. -->
+				<Reference Include="Autodesk.Inventor.Interop"><HintPath>C:\Program Files\Autodesk\Inventor 2024\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath><Private>true</Private></Reference>
+			</ItemGroup>
+		</When>
+		<!-- Default / 2026 -->
+		<Otherwise>
+			<ItemGroup>
+				<Reference Include="Autodesk.Inventor.Interop"><HintPath>C:\Program Files\Autodesk\Inventor 2026\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath><Private>false</Private></Reference>
+			</ItemGroup>
+		</Otherwise>
+	</Choose>
+	<ItemGroup>
+		<!-- stdole ships for 2024 only (no native host to provide it); 2025+ resolve it from Inventor's host. -->
+		<Reference Include="stdole"><HintPath>C:\Program Files (x86)\Microsoft.NET\Primary Interop Assemblies\stdole.dll</HintPath><Private Condition="'$(InventorVersion)' == '2024'">true</Private><Private Condition="'$(InventorVersion)' != '2024'">false</Private></Reference>
+		<!-- Inventor 2024 boots CoreCLR from the shim's runtimeconfig (no native .NET host);
+		     declare the desktop framework so WPF/WinForms are part of that runtime. Inert on 2025+. -->
+		<FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+		<AdditionalFiles Include="app.manifest" Condition="Exists('$(MSBuildProjectDirectory)\app.manifest')" />
+	</ItemGroup>
+
+	<!-- Per-Inventor-version .addin selection: only the matching version's file is copied to output. -->
+	<ItemGroup>
+		<None Update="$(AddinBaseName)2024.Inventor.Addin"><CopyToOutputDirectory Condition="'$(InventorVersion)' == '2024'">PreserveNewest</CopyToOutputDirectory><CopyToOutputDirectory Condition="'$(InventorVersion)' != '2024'">None</CopyToOutputDirectory></None>
+		<None Update="$(AddinBaseName)2025.Inventor.Addin"><CopyToOutputDirectory Condition="'$(InventorVersion)' == '2025'">PreserveNewest</CopyToOutputDirectory><CopyToOutputDirectory Condition="'$(InventorVersion)' != '2025'">None</CopyToOutputDirectory></None>
+		<None Update="$(AddinBaseName)2026.Inventor.Addin"><CopyToOutputDirectory Condition="'$(InventorVersion)' == '2026'">PreserveNewest</CopyToOutputDirectory><CopyToOutputDirectory Condition="'$(InventorVersion)' != '2026'">None</CopyToOutputDirectory></None>
+		<None Update="$(AddinBaseName)2027.Inventor.Addin"><CopyToOutputDirectory Condition="'$(InventorVersion)' == '2027'">PreserveNewest</CopyToOutputDirectory><CopyToOutputDirectory Condition="'$(InventorVersion)' != '2027'">None</CopyToOutputDirectory></None>
+	</ItemGroup>
+
+	<Target Name="_ValidateShimClsidProperties" BeforeTargets="PrepareForBuild" Condition="'$(EnableComHosting)' == 'true'">
+		<Error Condition="'$(ShimClsidGuid)' == ''" Text="Shim.targets: $(MSBuildProjectName) must set &lt;ShimClsidGuid&gt; (the COM CLSID matching [Guid] on the shim Plugin class)." />
+		<Error Condition="'$(ShimClsidTypeName)' == ''" Text="Shim.targets: $(MSBuildProjectName) must set &lt;ShimClsidTypeName&gt; (the FQN of the shim Plugin class, e.g. 'MyAddin.Plugin')." />
+	</Target>
+
+	<!-- Bypass the SDK's _GenerateClsidMap (it throws on assemblies with generic/self attributes).
+	     The CLSID map is static (one Plugin GUID), so write it directly. -->
+	<PropertyGroup Condition="'$(ShimClsidGuid)' != '' and '$(ShimClsidTypeName)' != ''">
+		<!-- Resolve the shim assembly by SIMPLE NAME only. $(Version) is a NuGet SemVer
+		     (e.g. "0.0.0-dev") which is NOT a valid CLR assembly version; embedding it makes
+		     Inventor 2024's COM activation throw in new AssemblyName(...) and silently fail
+		     the load. The comhost binds via deps.json/ALC by simple name anyway. -->
+		<_StaticClsidMapJson>{"{$(ShimClsidGuid.ToLowerInvariant())}":{"type":"$(ShimClsidTypeName)","assembly":"$(AssemblyName)","progid":"$(ShimClsidTypeName)"}}</_StaticClsidMapJson>
+	</PropertyGroup>
+
+	<Target Name="_WriteStaticClsidMap" BeforeTargets="_GenerateClsidMap;_CreateComHost" DependsOnTargets="CoreCompile;_GetComHostPaths" Condition="'$(EnableComHosting)' == 'true'">
+		<MakeDir Directories="$(IntermediateOutputPath)" />
+		<WriteLinesToFile File="@(ClsidMap)" Lines="$(_StaticClsidMapJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<Touch Files="@(ClsidMap)" />
+	</Target>
+	<Target Name="_GenerateClsidMap" DependsOnTargets="_WriteStaticClsidMap" Condition="'$(EnableComHosting)' == 'true'" />
+
+	<!-- Inventor's reg-free-COM loader expects $(TargetName).dll.manifest, but the SDK emits
+	     $(TargetName).X.manifest. Rename at the end of Build. -->
+	<Target Name="_RenameComHostManifest" AfterTargets="Build" Condition="'$(EnableComHosting)' == 'true'">
+		<Delete Files="$(TargetDir)$(TargetName).dll.manifest" Condition="Exists('$(TargetDir)$(TargetName).dll.manifest')" />
+		<Copy SourceFiles="$(TargetDir)$(TargetName).X.manifest" DestinationFiles="$(TargetDir)$(TargetName).dll.manifest" Condition="Exists('$(TargetDir)$(TargetName).X.manifest')" />
+		<Delete Files="$(TargetDir)$(TargetName).X.manifest" Condition="Exists('$(TargetDir)$(TargetName).X.manifest')" />
+	</Target>
+
+	<!-- Dev deploy (shim half): C:\ProgramData\Autodesk\ApplicationPlugins\<BundleName>\Contents\<version>\.
+	     Pairs with Implementation.targets DevDeployImplementation. Skipped in CI (TF_BUILD). -->
+	<PropertyGroup>
+		<DevDeployBundle Condition="'$(DevDeployBundle)' == ''">true</DevDeployBundle>
+		<DevBundleRoot Condition="'$(DevBundleRoot)' == '' and '$(BundleName)' != ''">$(ProgramData)\Autodesk\ApplicationPlugins\$(BundleName)</DevBundleRoot>
+		<DevPackageContentsXml Condition="'$(DevPackageContentsXml)' == ''">$(MSBuildProjectDirectory)\..\..\installer\PackageContents.xml</DevPackageContentsXml>
+	</PropertyGroup>
+	<Target Name="DevDeployShim" AfterTargets="Build" DependsOnTargets="_RenameComHostManifest"
+	        Condition="'$(DevDeployBundle)' == 'true' and '$(DevBundleRoot)' != '' and '$(InventorVersion)' != '' and '$(TF_BUILD)' != 'true'">
+		<PropertyGroup>
+			<_DevShimDest>$(DevBundleRoot)\Contents\$(InventorVersion)\</_DevShimDest>
+		</PropertyGroup>
+		<RemoveDir Directories="$(_DevShimDest)" Condition="Exists('$(_DevShimDest)')" ContinueOnError="true" />
+		<ItemGroup>
+			<_DevShimFile Include="$(TargetDir)**\*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(_DevShimFile)" DestinationFiles="@(_DevShimFile->'$(_DevShimDest)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="$(DevPackageContentsXml)" DestinationFolder="$(DevBundleRoot)" SkipUnchangedFiles="true" Condition="Exists('$(DevPackageContentsXml)')" />
+		<Message Importance="high" Text="DevDeployShim: $(InventorVersion) -&gt; $(_DevShimDest)" />
+	</Target>
+</Project>

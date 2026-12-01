@@ -1,0 +1,28 @@
+<Project>
+  <!-- Autodesk's interop is not redistributable, so it is not in this package: projects
+       compile against the copy in the installed Inventor. Set InventorVersion (2024-2027)
+       in your project or Directory.Build.props. -->
+  <PropertyGroup>
+    <InventorInteropPath>C:\Program Files\Autodesk\Inventor $(InventorVersion)\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</InventorInteropPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Not copied to the output: Inventor loads its own copy into the process. -->
+    <Reference Include="Autodesk.Inventor.Interop">
+      <HintPath>$(InventorInteropPath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- stdole is needed at ribbon-build time (icon conversion). Inventor 2024 has no .NET
+         host that provides it, so a 2024 add-in ships its own copy. -->
+    <Reference Include="stdole">
+      <HintPath>C:\Program Files (x86)\Microsoft.NET\Primary Interop Assemblies\stdole.dll</HintPath>
+      <Private Condition="'$(InventorVersion)' == '2024'">true</Private>
+      <Private Condition="'$(InventorVersion)' != '2024'">false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="BasAutomationCheckInventorInterop" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(InventorVersion)' == ''" Text="Set InventorVersion (2024, 2025, 2026 or 2027) to build against BasAutomation.Inventor.Core." />
+    <Error Condition="'$(InventorVersion)' != '' And !Exists('$(InventorInteropPath)')" Text="Inventor $(InventorVersion) is not installed: $(InventorInteropPath) not found." />
+  </Target>
+</Project>

@@ -1,0 +1,5 @@
+<Project>
+	<!-- Public mirror: compile against the installed Inventor's interop (Autodesk's interop
+	     is not redistributable). Same rules as the targets file consumers get in the package. -->
+	<Import Project="$(MSBuildThisFileDirectory)..\src\BasAutomation.Inventor.Core\Public\BasAutomation.Inventor.Core.targets" />
+</Project>

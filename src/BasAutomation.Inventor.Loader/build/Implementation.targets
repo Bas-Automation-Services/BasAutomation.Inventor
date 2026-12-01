@@ -1,0 +1,64 @@
+<Project>
+	<!--
+		Package-delivered build logic for an add-in's *.Implementation project (the "fat"
+		assembly: WPF UI, hosting, services). Decoupled twin of Inventor/Build/Implementation.targets
+		with no submodule dependency. It is loaded by the shim's RibbonPluginShim into a private
+		AssemblyLoadContext from a runtime/ folder.
+
+		The consuming implementation csproj imports this explicitly and declares:
+			- $(AddinProjectName)   - the sibling shim project (e.g. MyAddin.Addin)
+			- interop/Inventor refs arrive transitively via the addin's own libs / the
+			  BasAutomation.Inventor.Core package; this file adds none.
+
+		The implementation must sit at <repo>\src\<AddinName>.Implementation\, a sibling of
+		the shim project at <repo>\src\$(AddinProjectName)\.
+	-->
+
+	<PropertyGroup>
+		<_AddinShimDir>$(MSBuildProjectDirectory)\..\$(AddinProjectName)\</_AddinShimDir>
+		<UseWPF Condition="'$(UseWPF)' == ''">true</UseWPF>
+
+		<!-- Inventor 2024-2026 build net8.0-windows (share common\net8\runtime); 2027 builds
+		     net10.0-windows (common\net10\runtime). Same TFM == same IL == one runtime folder. -->
+		<_TfmShortName Condition="$(TargetFramework.StartsWith('net10'))">net10</_TfmShortName>
+		<_TfmShortName Condition="'$(_TfmShortName)' == ''">net8</_TfmShortName>
+
+		<!-- Output to the shared per-TFM runtime/ folder next to the shim's per-version bin.
+		     The per-version shim's ALC walks ..\common\<tfm>\runtime\ to find this. -->
+		<OutputPath>$(_AddinShimDir)bin\common\$(_TfmShortName)\$(Configuration)\runtime\</OutputPath>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+		<!-- Every transitive dep ships next to the implementation so AddinLoadContext's
+		     AssemblyDependencyResolver can resolve them from the implementation's .deps.json. -->
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<GenerateDependencyFile>true</GenerateDependencyFile>
+
+		<!-- Loose in runtime/ (never repacked); comhost belongs on the shim, not here. -->
+		<ILRepackEnabled>false</ILRepackEnabled>
+		<EnableComHosting>false</EnableComHosting>
+	</PropertyGroup>
+
+	<Target Name="_ValidateImplementationTargetsInputs" BeforeTargets="PrepareForBuild">
+		<Error Condition="'$(AddinProjectName)' == ''" Text="Implementation.targets requires &lt;AddinProjectName&gt; to be set in the importing csproj before the import." />
+		<Error Condition="!Exists('$(_AddinShimDir)')" Text="Implementation.targets expected the shim project at '$(_AddinShimDir)' but the directory does not exist. The implementation csproj must sit next to the shim csproj." />
+	</Target>
+
+	<!-- Dev deploy (implementation half): C:\ProgramData\Autodesk\ApplicationPlugins\<BundleName>\Contents\common\<tfm>\runtime\.
+	     Pairs with Shim.targets DevDeployShim. Skipped in CI (TF_BUILD). -->
+	<PropertyGroup>
+		<DevDeployBundle Condition="'$(DevDeployBundle)' == ''">true</DevDeployBundle>
+		<DevBundleRoot Condition="'$(DevBundleRoot)' == '' and '$(BundleName)' != ''">$(ProgramData)\Autodesk\ApplicationPlugins\$(BundleName)</DevBundleRoot>
+	</PropertyGroup>
+	<Target Name="DevDeployImplementation" AfterTargets="Build"
+	        Condition="'$(DevDeployBundle)' == 'true' and '$(DevBundleRoot)' != '' and '$(_TfmShortName)' != '' and '$(TF_BUILD)' != 'true'">
+		<PropertyGroup>
+			<_DevImplDest>$(DevBundleRoot)\Contents\common\$(_TfmShortName)\runtime\</_DevImplDest>
+		</PropertyGroup>
+		<RemoveDir Directories="$(_DevImplDest)" Condition="Exists('$(_DevImplDest)')" ContinueOnError="true" />
+		<ItemGroup>
+			<_DevImplFile Include="$(OutputPath)**\*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(_DevImplFile)" DestinationFiles="@(_DevImplFile->'$(_DevImplDest)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+		<Message Importance="high" Text="DevDeployImplementation: $(_TfmShortName) -&gt; $(_DevImplDest)" />
+	</Target>
+</Project>

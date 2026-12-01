@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<PackageReference Include="morelinq" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\BasAutomation.Logging\BasAutomation.Logging.csproj" />
+	</ItemGroup>
+
+	<!-- Public build: leaves out Commercial\ (third-party licence registration). -->
+	<ItemGroup Condition="'$(BasPublicBuild)' == 'true'">
+		<Compile Remove="Commercial\**" />
+	</ItemGroup>
+
+</Project>
