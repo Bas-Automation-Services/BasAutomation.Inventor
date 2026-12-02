@@ -27,9 +27,9 @@ Writing an Inventor add-in means solving the same problems every time:
 - **Untyped iProperties.** `"Design Tracking Properties"`, `"Part Number"`: strings
   everywhere. `InventorPropertyName.PartNumber` instead.
 
-## Packages
+## Libraries
 
-| Package | What it is | References Inventor |
+| Project | What it is | References Inventor |
 |---|---|---|
 | `BasAutomation.Inventor.Core` | Plugin and ribbon base classes, commands, `InventorClient`, transactions, progress bars, typed iProperties | Yes |
 | `BasAutomation.Inventor.Loader` | The COM shim base class and the build targets that load an add-in in its own `AssemblyLoadContext` | Yes |
@@ -40,8 +40,29 @@ Writing an Inventor add-in means solving the same problems every time:
 `Inventor.Core` depends on `Core`, `Logging` and `UI`; `UI` on `Core`; `Core` on `Logging`.
 The `Loader` has no dependencies.
 
-> The packages are on their way to nuget.org. Until they are there, build them from this repo
-> (`dotnet pack BasAutomation.sln -c Release -o packages`) and add that folder as a NuGet source.
+## Using them in an add-in
+
+The [Inventor add-in template](https://github.com/Bas-Automation-Services/InventorAddinTemplate)
+does all of this for you. By hand: add this repo to your add-in as a git submodule in
+`Inventor\`, and the add-in builds the libraries from source.
+
+```
+git submodule add https://github.com/Bas-Automation-Services/BasAutomation.Inventor Inventor
+```
+
+- **`Directory.Build.props`** of the add-in sets `InventorRoot` to
+  `$(MSBuildThisFileDirectory)Inventor\` and `InventorVersion` (2024-2027). The libraries
+  import that file when they sit in `<add-in>\Inventor\`, so they build for the same Inventor.
+- **`Directory.Packages.props`** of the add-in imports `$(InventorRoot)Build\Packages.Shared.props`,
+  the versions of every package the libraries use, and adds only the add-in's own packages.
+- **Projects that use the Inventor API** reference
+  `$(InventorRoot)src\BasAutomation.Inventor.Core\BasAutomation.Inventor.Core.csproj` and import
+  `$(InventorRoot)Build\Inventor.targets`, which adds the interop of the installed Inventor.
+- **The shim** references the Loader project and imports
+  `$(InventorRoot)src\BasAutomation.Inventor.Loader\build\Shim.targets`; **the implementation**
+  imports `Implementation.targets` from the same folder.
+
+To update, move the submodule: `git submodule update --remote Inventor`.
 
 ## A minimal add-in
 
@@ -194,7 +215,7 @@ build targets that deploy it to `ApplicationPlugins`.
 
 - Autodesk Inventor 2024, 2025, 2026 or 2027, installed. The projects compile against the
   interop in `C:\Program Files\Autodesk\Inventor <version>\Bin\Public Assemblies`; Autodesk's
-  interop is not redistributable, so it is not in this repo or in the packages.
+  interop is not redistributable, so it is not in this repo.
 - .NET 8 SDK (and the .NET 10 SDK for Inventor 2027).
 
 ## Build
@@ -203,9 +224,9 @@ build targets that deploy it to `ApplicationPlugins`.
 dotnet build BasAutomation.sln -c Release
 ```
 
-This builds against Inventor 2024, which is also what the packages are built against, so they
-work in 2024-2027. Use `-p:InventorVersion=2026` (or another version) to build against that
-version instead.
+On its own this repo builds against Inventor 2024; use `-p:InventorVersion=2026` (or another
+version) to build against that version instead. As a submodule it builds for the add-in's
+`InventorVersion`.
 
 ## Working with AI coding agents
 

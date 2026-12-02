@@ -1,0 +1,46 @@
+<Project>
+	<!-- Versions of every package these libraries use. An add-in that has the libraries as a
+	     submodule imports this file from its own Directory.Packages.props:
+	         <Import Project="$(InventorRoot)Build\Packages.Shared.props" />
+	     so the add-in and the libraries always use the same versions. The add-in must not
+	     define these packages again (NU1506), only the ones its own projects add. -->
+	<PropertyGroup>
+		<!-- Pins apply to transitive dependencies too, so the security pin below also holds
+		     when the package only arrives indirectly. -->
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Hosting / DI / logging abstractions. Stay on 8.x: the 10.x packages need
+		     System.* 10.x, and the add-in loader takes System.* from Inventor's own .NET 8
+		     runtime on Inventor 2024-2026. -->
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+		<PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />
+
+		<!-- Logging -->
+		<PackageVersion Include="Serilog" Version="4.2.0" />
+		<PackageVersion Include="Serilog.Extensions.Logging" Version="8.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="6.0.0" />
+		<PackageVersion Include="Serilog.Sinks.Trace" Version="4.0.0" />
+
+		<!-- MVVM / UI -->
+		<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+		<PackageVersion Include="MahApps.Metro.IconPacks.Modern" Version="5.0.0" />
+
+		<!-- Misc -->
+		<PackageVersion Include="morelinq" Version="3.4.2" />
+		<PackageVersion Include="System.Drawing.Common" Version="8.0.0" />
+
+		<!-- Testing (the add-ins' test projects) -->
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+		<PackageVersion Include="xunit" Version="2.9.2" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+		<PackageVersion Include="coverlet.collector" Version="6.0.2" />
+
+		<!-- Security pin (transitive, via MahApps.Metro.IconPacks.Core): CVE-2024-43485.
+		     Must stay 8.x, for the same reason as the Microsoft.Extensions packages. -->
+		<PackageVersion Include="System.Text.Json" Version="8.0.6" />
+	</ItemGroup>
+</Project>

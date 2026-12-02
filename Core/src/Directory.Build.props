@@ -1,4 +1,9 @@
 <Project>
+	<!-- Used as a git submodule of an add-in: take the add-in's settings first (InventorVersion,
+	     TargetFramework), so the libraries build for the same Inventor as the add-in. -->
+	<Import Project="$(MSBuildThisFileDirectory)..\..\..\Directory.Build.props"
+	        Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\Directory.Build.props')" />
+
 	<PropertyGroup>
 		<BasPublicBuild>true</BasPublicBuild>
 
@@ -7,14 +12,10 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 
-		<IsPackable>true</IsPackable>
 		<Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
 		<Authors>Bas Automation Services</Authors>
 		<Copyright>Copyright (c) 2026 Bas Automation Services</Copyright>
-		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<PackageProjectUrl>https://github.com/Bas-Automation-Services/BasAutomation</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/Bas-Automation-Services/BasAutomation</RepositoryUrl>
-		<RepositoryType>git</RepositoryType>
+		<RepositoryUrl>https://github.com/Bas-Automation-Services/BasAutomation.Inventor</RepositoryUrl>
 
 		<!-- One output tree per Inventor version: these projects are net8.0 for every
 		     version, so builds for different versions would otherwise share obj\ and bin\. -->

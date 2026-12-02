@@ -1,10 +1,15 @@
 <Project>
+	<!-- Used as a git submodule of an add-in: take the add-in's settings first (InventorVersion,
+	     TargetFramework), so the libraries build for the same Inventor as the add-in. -->
+	<Import Project="$(MSBuildThisFileDirectory)..\..\Directory.Build.props"
+	        Condition="Exists('$(MSBuildThisFileDirectory)..\..\Directory.Build.props')" />
+
 	<PropertyGroup>
 		<!-- Leaves out the commercial code (licensing, update check, support report). -->
 		<BasPublicBuild>true</BasPublicBuild>
 
-		<!-- Packages are built against the lowest supported Inventor (2024), so they work for
-		     2024-2027. Pass -p:InventorVersion=2027 to build against Inventor 2027 (.NET 10). -->
+		<!-- On its own this repo builds against Inventor 2024; pass -p:InventorVersion=2027 to
+		     build against Inventor 2027 (.NET 10). As a submodule the add-in sets the version. -->
 		<InventorVersion Condition="'$(InventorVersion)' == ''">2024</InventorVersion>
 		<TargetFramework Condition="'$(InventorVersion)' == '2027'">net10.0-windows</TargetFramework>
 		<TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-windows</TargetFramework>
@@ -14,9 +19,6 @@
 		<Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
 		<Authors>Bas Automation Services</Authors>
 		<Copyright>Copyright (c) 2026 Bas Automation Services</Copyright>
-		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<PackageProjectUrl>https://github.com/Bas-Automation-Services/BasAutomation</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/Bas-Automation-Services/BasAutomation</RepositoryUrl>
-		<RepositoryType>git</RepositoryType>
+		<RepositoryUrl>https://github.com/Bas-Automation-Services/BasAutomation.Inventor</RepositoryUrl>
 	</PropertyGroup>
 </Project>
